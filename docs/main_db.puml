@@ -1,0 +1,112 @@
+@startuml
+hide circle
+skinparam linetype ortho
+
+entity "CATEGORY" as category {
+    * id : BIGINT <<PK>>
+    --
+    * name : VARCHAR
+}
+
+entity "PRODUCT" as product {
+    * id : BIGINT <<PK>>
+    --
+    * category_id : BIGINT <<FK>>
+    * sku : VARCHAR <<UQ>>
+    * name : VARCHAR
+    * created_at : TIMESTAMP
+    * modified_at : TIMESTAMP
+}
+
+entity "SUPPLIER" as supplier {
+    * id : BIGINT <<PK>>
+    --
+    * name : VARCHAR
+    tax_number : VARCHAR <<UQ>>
+    * created_at : TIMESTAMP
+    * modified_at : TIMESTAMP
+}
+
+entity "STORAGE" as storage {
+    * id : BIGINT <<PK>>
+    --
+    * name : VARCHAR
+    * address : VARCHAR
+}
+
+entity "OPERATION_TYPE" as operation_type {
+    * id : BIGINT <<PK>>
+    --
+    * code : VARCHAR <<UQ>>
+}
+
+entity "STORAGE_OPERATION" as storage_operation {
+    * id : BIGINT <<PK>>
+    --
+    * operation_type_id : BIGINT <<FK>>
+    * created_at : TIMESTAMP
+}
+
+entity "RECEIPT" as receipt {
+    * operation_id : BIGINT <<PK, FK>>
+    --
+    * supplier_id : BIGINT <<FK>>
+    * storage_id : BIGINT <<FK>>
+    * received_at : TIMESTAMP
+}
+
+entity "SHIPMENT" as shipment {
+    * operation_id : BIGINT <<PK, FK>>
+    --
+    * storage_id : BIGINT <<FK>>
+    * shipped_at : TIMESTAMP
+}
+
+entity "TRANSFER" as transfer {
+    * operation_id : BIGINT <<PK, FK>>
+    --
+    * source_storage_id : BIGINT <<FK>>
+    * destination_storage_id : BIGINT <<FK>>
+    * transferred_at : TIMESTAMP
+}
+
+entity "OPERATION_ITEM" as operation_item {
+    * id : BIGINT <<PK>>
+    --
+    * operation_id : BIGINT <<FK>>
+    * product_id : BIGINT <<FK>>
+    * quantity : DECIMAL
+    unit_price : DECIMAL
+}
+
+entity "INVENTORY_BALANCE" as inventory_balance {
+    * storage_id : BIGINT <<PK, FK>>
+    * product_id : BIGINT <<PK, FK>>
+    --
+    * quantity : DECIMAL
+    * updated_at : TIMESTAMP
+}
+
+
+category ||--o{ product : contains
+
+operation_type ||--o{ storage_operation : defines
+
+storage_operation ||--o{ operation_item : contains
+product ||--o{ operation_item : used_in
+
+storage_operation ||--o| receipt : "receipt details"
+storage_operation ||--o| shipment : "shipment details"
+storage_operation ||--o| transfer : "transfer details"
+
+supplier ||--o{ receipt : supplies
+storage ||--o{ receipt : receives
+storage ||--o{ shipment : ships
+
+storage ||--o{ transfer : "source"
+storage ||--o{ transfer : "destination"
+
+storage ||--o{ inventory_balance : stores
+product ||--o{ inventory_balance : balance_for
+
+@enduml

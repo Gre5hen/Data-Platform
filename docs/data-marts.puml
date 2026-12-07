@@ -1,0 +1,60 @@
+
+@startuml
+title DWH - Analytical Data Marts (ClickHouse)
+
+hide circle
+skinparam linetype ortho
+skinparam shadowing false
+skinparam roundcorner 8
+
+skinparam entity {
+    BackgroundColor #F5F8FC
+    BorderColor #8095AD
+}
+
+entity "mart_product_turnover" as turnover {
+    * product_key : UInt64
+    * period_date : Date
+    --
+    received_qty : Decimal
+    shipped_qty : Decimal
+    transferred_qty : Decimal
+    --
+    receipt_amount : Decimal
+    shipment_amount : Decimal
+}
+
+entity "mart_transfer_routes" as routes {
+    * source_storage_key : UInt64
+    * dest_storage_key : UInt64
+    * product_key : UInt64
+    * period_date : Date
+    --
+    transfer_qty : Decimal
+    transfer_item_count : UInt64
+}
+
+note bottom of turnover
+  Grain: product x day
+
+  RECEIPT -> received_qty
+  SHIPMENT -> shipped_qty
+  TRANSFER -> transferred_qty
+
+  Amount = quantity * accounting unit value
+
+  Transfers are counted once.
+  They do not increase company inventory.
+end note
+
+note bottom of routes
+  Grain:
+    source x destination x product x day
+
+  Only TRANSFER operations
+
+  transfer_item_count counts item rows,
+  not unique transfer documents.
+end note
+
+@enduml

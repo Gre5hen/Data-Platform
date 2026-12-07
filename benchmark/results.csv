@@ -1,0 +1,4 @@
+﻿task,source_items,result_rows,runs,pg_mean_ms,pg_median_ms,pg_min_ms,pg_max_ms,ch_mean_ms,ch_median_ms,ch_min_ms,ch_max_ms,speedup_pg_over_ch
+product_turnover,1500000,505,10,171.43,168.393,146.023,230.121,81.645,80.912,76.71,88.018,2.081
+operation_types,1500000,3,10,376.578,372.08,344.007,408.905,76.292,75.456,69.988,85.147,4.931
+supplier_ranking,1500000,50,10,183.935,176.394,152.06,264.885,106.787,92.017,75.807,203.304,1.917

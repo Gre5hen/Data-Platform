@@ -1,0 +1,124 @@
+
+@startuml
+title Staging Layer - Warehouse ETL
+
+hide circle
+skinparam linetype ortho
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+
+entity "stg_product" as product {
+  * source_id : Int64
+  --
+  sku : Nullable(String)
+  product_name : Nullable(String)
+  category_id : Nullable(Int64)
+  category_name : Nullable(String)
+  source_modified_at : Nullable(DateTime64(3))
+  extracted_at : DateTime64(3)
+  batch_id : UInt64
+}
+
+entity "stg_supplier" as supplier {
+  * source_id : Int64
+  --
+  supplier_name : Nullable(String)
+  tax_number : Nullable(String)
+  source_modified_at : Nullable(DateTime64(3))
+  extracted_at : DateTime64(3)
+  batch_id : UInt64
+}
+
+entity "stg_storage" as storage {
+  * source_id : Int64
+  --
+  storage_name : Nullable(String)
+  address : Nullable(String)
+  extracted_at : DateTime64(3)
+  batch_id : UInt64
+}
+
+entity "stg_movement" as movement {
+  * source_item_id : Int64
+  --
+  operation_id : Nullable(Int64)
+  operation_type : Nullable(String)
+  operation_date : Nullable(DateTime64(3))
+  product_id : Nullable(Int64)
+  source_storage_id : Nullable(Int64)
+  dest_storage_id : Nullable(Int64)
+  supplier_id : Nullable(Int64)
+  quantity : Nullable(Decimal(18, 3))
+  unit_price : Nullable(Decimal(18, 2))
+  extracted_at : DateTime64(3)
+  batch_id : UInt64
+}
+
+entity "etl_runs" as runs {
+  * batch_id : UInt64
+  --
+  load_type : LowCardinality(String)
+  status : LowCardinality(String)
+  started_at : DateTime64(3)
+  finished_at : Nullable(DateTime64(3))
+  extracted_count : UInt64
+  loaded_count : UInt64
+  rejected_count : UInt64
+  error_message : Nullable(String)
+  version : UInt64
+}
+
+entity "etl_watermarks" as watermarks {
+  * source_name : String
+  --
+  watermark_value : String
+  updated_at : DateTime64(3)
+  batch_id : UInt64
+  version : UInt64
+}
+
+entity "etl_rejects" as rejects {
+  * batch_id : UInt64
+  * source_entity : String
+  * source_id : String
+  --
+  error_reason : String
+  raw_data : String
+  rejected_at : DateTime64(3)
+}
+
+runs ||..o{ product : batch_id
+runs ||..o{ supplier : batch_id
+runs ||..o{ storage : batch_id
+runs ||..o{ movement : batch_id
+runs ||..o{ rejects : batch_id
+runs ||..o{ watermarks : batch_id
+
+note right of movement
+  Формируется из PostgreSQL:
+  storage_operation + operation_item
+  + receipt / shipment / transfer.
+
+  Одна строка = одна позиция операции.
+end note
+
+note bottom of runs
+  Журнал запусков ETL:
+  статус, время и результаты загрузки.
+end note
+
+note bottom of watermarks
+  Последняя успешно обработанная
+  позиция каждого источника данных.
+
+  Обновляется после загрузки DWH
+  и построения витрин.
+end note
+
+note bottom of rejects
+  Quarantine:
+  отклонённые записи
+  и причины ошибок.
+end note
+
+@enduml

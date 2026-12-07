@@ -1,0 +1,11 @@
+--ALTER TABLE warehouse_staging.stg_product
+--MODIFY TTL toDateTime(extracted_at) + INTERVAL 30 DAY DELETE;
+--
+--ALTER TABLE warehouse_staging.stg_supplier
+--MODIFY TTL toDateTime(extracted_at) + INTERVAL 30 DAY DELETE;
+--
+--ALTER TABLE warehouse_staging.stg_storage
+--MODIFY TTL toDateTime(extracted_at) + INTERVAL 30 DAY DELETE;
+--
+--ALTER TABLE warehouse_staging.stg_movement
+--MODIFY TTL toDateTime(extracted_at) + INTERVAL 30 DAY DELETE;

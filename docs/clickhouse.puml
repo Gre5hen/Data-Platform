@@ -1,0 +1,100 @@
+
+@startuml
+title DWH - Warehouse Analytics (ClickHouse)
+
+hide circle
+skinparam linetype ortho
+skinparam shadowing false
+skinparam roundcorner 8
+
+entity "fact_movement" as fact {
+    * source_item_id : Int64 <<source ID>>
+    --
+    operation_key : UInt64 <<FK>>
+    product_key : UInt64 <<FK>>
+    source_storage_key : Nullable(UInt64) <<FK>>
+    dest_storage_key : Nullable(UInt64) <<FK>>
+    supplier_key : Nullable(UInt64) <<FK>>
+    --
+    quantity : Decimal(18, 3)
+    unit_price : Decimal(18, 2)
+    total_amount : Decimal(24, 2)
+}
+
+entity "dim_operation" as operation {
+    * operation_key : UInt64 <<DWH key>>
+    --
+    operation_id : Int64 <<source ID>>
+    operation_type : LowCardinality(String)
+    operation_date : DateTime64(3)
+    --
+    operation_year : UInt16
+    operation_quarter : UInt8
+    operation_month : UInt8
+    operation_day : UInt8
+}
+
+entity "dim_product" as product {
+    * product_key : UInt64 <<DWH key>>
+    --
+    product_id : Int64 <<source ID>>
+    sku : String
+    product_name : String
+    category_id : Int64
+    category_name : String
+    version : UInt64
+}
+
+entity "dim_supplier" as supplier {
+    * supplier_key : UInt64 <<DWH key>>
+    --
+    supplier_id : Int64 <<source ID>>
+    supplier_name : String
+    tax_number : String
+    version : UInt64
+}
+
+entity "dim_storage" as storage {
+    * storage_key : UInt64 <<DWH key>>
+    --
+    storage_id : Int64 <<source ID>>
+    storage_name : String
+    address : String
+}
+
+operation ||--o{ fact : operation_key
+product ||--o{ fact : product_key
+supplier |o--o{ fact : supplier_key
+storage |o--o{ fact : source_storage_key
+storage |o--o{ fact : dest_storage_key
+
+note bottom of fact
+  Grain: one operation_item per row
+
+  RECEIPT:
+    source_storage_key = NULL
+    dest_storage_key = filled
+    supplier_key = filled
+
+  SHIPMENT:
+    source_storage_key = filled
+    dest_storage_key = NULL
+    supplier_key = NULL
+
+  TRANSFER:
+    source_storage_key = filled
+    dest_storage_key = filled
+    supplier_key = NULL
+
+  total_amount = quantity * unit_price
+  unit_price = accounting unit value
+end note
+
+note right of operation
+  One row per source operation.
+
+  Calendar attributes are
+  derived during ETL.
+end note
+
+@enduml

@@ -1,0 +1,77 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: data-platform-postgres
+
+    environment:
+      POSTGRES_DB: data-platform
+      POSTGRES_USER: dp_user
+      POSTGRES_PASSWORD: dp_password
+
+    ports:
+      - "6432:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/V1_schema.sql:/docker-entrypoint-initdb.d/V1_schema.sql
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dp_user -d data-platform"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+    restart: unless-stopped
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8
+    container_name: warehouse-clickhouse
+
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+
+    environment:
+      CLICKHOUSE_DB: warehouse_dwh
+      CLICKHOUSE_USER: warehouse
+      CLICKHOUSE_PASSWORD: warehouse_dev_password
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+
+    healthcheck:
+      test:
+        - CMD
+        - clickhouse-client
+        - --user
+        - warehouse
+        - --password
+        - warehouse_dev_password
+        - --query
+        - SELECT 1
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+    restart: unless-stopped
+
+  clickhouse-init:
+    image: clickhouse/clickhouse-server:25.8
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    environment:
+      CLICKHOUSE_USER: warehouse
+      CLICKHOUSE_PASSWORD: warehouse_dev_password
+    volumes:
+      - ./clickhouse:/sql:ro
+      - ./clickhouse/run-migrations.sh:/run-migrations.sh:ro
+      - clickhouse_migration_state:/migration-state
+    entrypoint: ["/bin/bash", "/run-migrations.sh"]
+    restart: "no"
+
+volumes:
+  postgres_data:
+  clickhouse_data:
+  clickhouse_migration_state:
